@@ -1,0 +1,13 @@
+[package]
+name = "age-stark"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+winterfell = "0.13.1"
+rand-utils = { package = "winter-rand-utils", version = "0.13.1" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
