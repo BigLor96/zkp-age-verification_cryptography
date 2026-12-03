@@ -34,7 +34,9 @@ use winterfell::{
     TracePolyTable, TraceTable, TransitionConstraintDegree,
 };
 
+mod peakmem;
 mod rescue;
+use peakmem::{peak_mb, quart};
 
 const REAL: usize = 32; // rows that carry the statement
 const NBITS: usize = 30; // range of dates / differences
@@ -272,6 +274,39 @@ fn verify(proof: Proof, pi: &PublicInputs) -> bool {
         .is_ok()
 }
 
+/// a random valid YYYYMMDD between 1950-01-01 and `max`
+fn rand_dob(max: u128) -> u128 {
+    loop {
+        let r: Vec<BaseElement> = rand_utils::rand_vector(1);
+        let x = r[0].as_int();
+        let (y, m, d) = (1950 + (x % 60) as u128, 1 + ((x >> 8) % 12) as u128, 1 + ((x >> 16) % 28) as u128);
+        let v = y * 10000 + m * 100 + d;
+        if v <= max {
+            return v;
+        }
+    }
+}
+fn rand_elem() -> BaseElement {
+    rand_utils::rand_vector::<BaseElement>(1)[0]
+}
+fn is_date(v: u128) -> bool {
+    let (y, m, d) = (v / 10000, (v / 100) % 100, v % 100);
+    (1900..=2026).contains(&y) && (1..=12).contains(&m) && (1..=31).contains(&d)
+}
+/// Attack (reviewer c84): WITHOUT knowing the date of birth, read every 16-byte window of
+/// the proof as a field element and keep the values that look like a date YYYYMMDD.
+/// The most frequent one is the attacker's guess.
+fn recover_dob(bytes: &[u8]) -> Option<u128> {
+    let mut counts: std::collections::HashMap<u128, usize> = Default::default();
+    for w in bytes.windows(16) {
+        let v = u128::from_le_bytes(w.try_into().unwrap());
+        if is_date(v) {
+            *counts.entry(v).or_default() += 1;
+        }
+    }
+    counts.into_iter().max_by_key(|(_, c)| *c).map(|(v, _)| v)
+}
+
 fn stats(v: &mut Vec<f64>) -> (f64, f64, f64) {
     v.sort_by(|a, b| a.partial_cmp(b).unwrap());
     (v[v.len() / 2], v[0], v[v.len() - 1])
@@ -308,6 +343,9 @@ fn main() {
     let (mut tp, mut tv, mut tt) = (vec![], vec![], vec![]);
     let mut sizes: Vec<f64> = vec![];
     for _ in 0..runs {
+        // fresh date of birth, salt and nonce for every run (not timed)
+        let (dob, salt) = (rand_dob(cutoff), rand_elem());
+        let pi = PublicInputs { commitment: commit(dob, salt), cutoff: BaseElement::new(cutoff), nonce: rand_elem() };
         let t = Instant::now();
         let trace = build_trace(dob, salt, cutoff, n);
         tt.push(t.elapsed().as_secs_f64() * 1e3);
@@ -322,8 +360,8 @@ fn main() {
         tv.push(t.elapsed().as_secs_f64() * 1e3);
         assert!(ok);
     }
-    let (pm, pmin, pmax) = stats(&mut tp);
-    let (vm, vmin, vmax) = stats(&mut tv);
+    let (pm, p25, p75, pmin, pmax) = quart(&mut tp);
+    let (vm, v25, v75, vmin, vmax) = quart(&mut tv);
     let (tm, _, _) = stats(&mut tt);
 
     // negative tests
@@ -347,8 +385,21 @@ fn main() {
     let needle = dob.to_le_bytes();
     let count_leaks = |b: &[u8]| b.windows(16).filter(|w| *w == &needle[..]).count();
     let leaks = count_leaks(&bytes);
+    // recovery attack on 100 proofs of random, unknown dates of birth
+    let trials = 100;
+    let mut recovered = 0;
+    for _ in 0..trials {
+        let (d, sl) = (rand_dob(cutoff), rand_elem());
+        let p = PublicInputs { commitment: commit(d, sl), cutoff: BaseElement::new(cutoff), nonce: rand_elem() };
+        let b = prove(d, sl, &p, &opt, n).unwrap().to_bytes();
+        if recover_dob(&b) == Some(d) {
+            recovered += 1;
+        }
+    }
     println!("{{");
     println!("  \"dob_occurrences_in_proof_bytes\": {},", leaks);
+    println!("  \"recovery_attack_trials\": {}, \"recovery_attack_success\": {},", trials, recovered);
+    println!("  \"inputs_varied_per_run\": true, \"peak_rss_mb\": {:.1},", peak_mb());
     println!("  \"system\": \"winterfell-0.13.1 STARK (AIR+FRI, f128, Blake3-256)\",");
     println!("  \"layout\": \"{}\",", if n == 32 { "plain (no hiding)" } else { "masked (random rows)" });
     println!("  \"trace_rows\": {}, \"trace_cols\": {}, \"constraints\": 12,", n, WIDTH);
@@ -359,8 +410,8 @@ fn main() {
     println!("  \"proof_bytes_median\": {}, \"proof_bytes_min\": {}, \"proof_bytes_max\": {},", sm, smin, smax);
     println!("  \"runs\": {},", runs);
     println!("  \"trace_ms_median\": {:.4},", tm);
-    println!("  \"prove_ms_median\": {:.3}, \"prove_ms_min\": {:.3}, \"prove_ms_max\": {:.3},", pm, pmin, pmax);
-    println!("  \"verify_ms_median\": {:.3}, \"verify_ms_min\": {:.3}, \"verify_ms_max\": {:.3},", vm, vmin, vmax);
+    println!("  \"prove_ms_median\": {:.3}, \"prove_ms_p25\": {:.3}, \"prove_ms_p75\": {:.3}, \"prove_ms_min\": {:.3}, \"prove_ms_max\": {:.3},", pm, p25, p75, pmin, pmax);
+    println!("  \"verify_ms_median\": {:.3}, \"verify_ms_p25\": {:.3}, \"verify_ms_p75\": {:.3}, \"verify_ms_min\": {:.3}, \"verify_ms_max\": {:.3},", vm, v25, v75, vmin, vmax);
     println!("  \"underage_rejected\": {}, \"wrong_commitment_rejected\": {}, \"replay_rejected\": {}, \"wrong_cutoff_rejected\": {}", underage_rejected, wrong_commitment_rejected, replay_rejected, wrong_cutoff_rejected);
     println!("}}");
 }

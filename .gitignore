@@ -3,3 +3,4 @@ sim/package-lock.json
 sim/build/
 sim/*/target/
 sim/results/run_log.txt
+sim/circuits/gen/

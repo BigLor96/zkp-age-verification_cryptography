@@ -48,6 +48,32 @@ winget install -e --id Rustlang.Rustup --accept-source-agreements --accept-packa
 
 :done
 echo.
+echo --- Windows SDK, needed by the Rust linker ---
+if exist "%ProgramFiles(x86)%\Windows Kits\10\Lib" goto :sdkok
+echo Installing the Windows SDK. About 2-3 GB...
+winget install -e --id Microsoft.WindowsSDK.10.0.26100 --accept-source-agreements --accept-package-agreements
+goto :circom
+:sdkok
+echo Windows SDK is already installed.
+
+:circom
+echo.
+echo --- Circom compiler 2.2.3 ---
+where circom >nul 2>nul
+if not errorlevel 1 goto :circomok
+where cargo >nul 2>nul
+if errorlevel 1 goto :circomlater
+echo Building Circom from source. About 3-5 minutes...
+cargo install --git https://github.com/iden3/circom --tag v2.2.3 circom
+goto :alldone
+:circomlater
+echo Rust was just installed. Close this window and run 1_INSTALL_TOOLS.bat once more to build Circom.
+goto :alldone
+:circomok
+echo Circom is already installed.
+
+:alldone
+echo.
 echo ============================================================
 echo  DONE. Close this window, then double-click
 echo  2_RUN_SIMULATION.bat

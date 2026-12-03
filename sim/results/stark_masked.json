@@ -1,0 +1,17 @@
+{
+  "dob_occurrences_in_proof_bytes": 0,
+  "recovery_attack_trials": 100, "recovery_attack_success": 0,
+  "inputs_varied_per_run": true, "peak_rss_mb": 6.5,
+  "system": "winterfell-0.13.1 STARK (AIR+FRI, f128, Blake3-256)",
+  "layout": "masked (random rows)",
+  "trace_rows": 128, "trace_cols": 9, "constraints": 12,
+  "queries": 32, "blowup": 8, "grinding_bits": 16,
+  "security_conjectured_bits": 111,
+  "security_proven_bits_unique_decoding": 42, "security_proven_bits_list_decoding": 63,
+  "proof_bytes_median": 22212, "proof_bytes_min": 20094, "proof_bytes_max": 23563,
+  "runs": 1000,
+  "trace_ms_median": 0.1030,
+  "prove_ms_median": 4.916, "prove_ms_p25": 3.255, "prove_ms_p75": 7.763, "prove_ms_min": 1.942, "prove_ms_max": 31.912,
+  "verify_ms_median": 0.284, "verify_ms_p25": 0.269, "verify_ms_p75": 0.312, "verify_ms_min": 0.236, "verify_ms_max": 0.500,
+  "underage_rejected": true, "wrong_commitment_rejected": true, "replay_rejected": true, "wrong_cutoff_rejected": true
+}

@@ -31,6 +31,7 @@ dependencies = [
  "num-bigint",
  "rand 0.8.8",
  "serde_json",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]

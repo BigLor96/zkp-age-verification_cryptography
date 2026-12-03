@@ -1,0 +1,82 @@
+ZKP AGE VERIFICATION SIMULATION - RESULTS SUMMARY
+Generated: Thu Dec 03 2026 22:05:32 GMT+0700 (Western Indonesia Time)
+
+MACHINE (for Section III-E, Experimental Setup)
+  CPU:   AMD Ryzen 7 8845HS w/ Radeon 780M Graphics, 16 logical cores
+  RAM:   31.3 GB
+  OS:    Windows_NT 10.0.26200 (x64)
+  Node:  v24.13.0
+  Rust:  rustc 1.100.1 (20ddd0171 2026-11-25)
+
+TABLE II - Circuit A (584 constraints; STARK trace 32 x 9)   [median times]
+Back-end               | Proof (bytes)  | Prove (ms)   | Prove IQR          | Verify (ms)  | Verify IQR         | Peak MB   
+Groth16, snarkjs       | 128            | 85.52        | 72.45-131.78       | 14.23        | 11.13-18.85        | 455       
+PLONK, snarkjs         | 480            | 730.05       | 654.09-785.28      | 10.91        | 10.08-11.68        | 560       
+FFLONK, snarkjs        | 640            | 731.29       | 641.56-885.09      | 7.16         | 6.61-8.02          | 1,097     
+Groth16, arkworks      | 128            | 19.68        | 18.62-23.28        | 1.14         | 1.05-1.27          | 123       
+STARK, plain           | 13,789         | 3.31         | 1.779-6.421        | 0.154        | 0.143-0.167        | 6         
+STARK, masked          | 22,212         | 4.92         | 3.255-7.763        | 0.284        | 0.269-0.312        | 7         
+
+TABLE III - Circuit B (8670 constraints)   [median times]
+Back-end               | Proof (bytes)  | Prove (ms)   | Prove IQR          | Verify (ms)  | Verify IQR         | Peak MB   
+Groth16, snarkjs       | 128            | 326.69       | 313.82-346.6       | 9.46         | 8.49-10.73         | 1,167     
+PLONK, snarkjs         | 480            | 12,330.18    | 11,448.9-14,303.55 | 10.58        | 9.65-11.6          | 1,505     
+FFLONK, snarkjs        | 640            | 14,748.6     | 13,912.23-15,628.17 | 6.6          | 6.24-6.98          | 3,561     
+Groth16, arkworks      | 128            | 93.71        | 89.05-98.72        | 1.33         | 1.29-1.4           | 160       
+
+TABLE IV - Setup time and proving-key size (Circuit A / Circuit B)
+Back-end                           | Setup                  | Proving key           
+Universal string 2^18 (snarkjs)    | 1,479 s                | 302 MB                
+Groth16, snarkjs                   | 0.79 s / 7.06 s        | 284 KB / 4.8 MB       
+PLONK, snarkjs                     | 0.61 s / 3.63 s        | 1.9 MB / 66.3 MB      
+FFLONK, snarkjs                    | 0.49 s / 3.54 s        | 2.7 MB / 91.5 MB      
+Groth16, arkworks                  | 0.01 s / 0.09 s        | 127 KB / 1.9 MB       
+STARK, Winterfell                  | None                   | None                  
+
+OTHER NUMBERS USED IN THE TEXT
+  STARK plain proof vs Groth16 proof:      108x larger
+  Masked STARK proof size range:           20,094 - 23,563 bytes
+  Masked STARK prove time range:           1.94 - 31.91 ms
+  Masked vs plain STARK: proof +61%, proving 1.5x
+  Groth16 prove, snarkjs vs arkworks:      A 4.3x   B 3.5x faster in arkworks
+  Groth16 verify, snarkjs vs arkworks:     A 12.5x   B 7.1x faster in arkworks
+  PLONK vs Groth16 prove (snarkjs):        A 8.5x   B 37.7x slower
+  Circuit B vs A Groth16 prove growth:     snarkjs 3.8x   arkworks 4.8x
+  Witness generation (A): snarkjs 58.01 ms, arkworks 4.41 ms, STARK trace 0.067 ms
+  Witness generation (B): snarkjs 83.18 ms, arkworks 59.84 ms
+  Full native presentation (B): 154 ms compute, 1.33 ms verify
+  Date of birth found in proof bytes:      plain 34 times, masked 0 times
+  STARK conjectured security:              111 bits
+  DOB recovery attack (date unknown to attacker): plain 100/100, masked 0/100 proofs
+  On-wire bytes (proof + public inputs, A): Groth16 224, PLONK 576, FFLONK 736, STARK plain 13,853 (4 public 16-byte elements)
+  FFLONK vs Groth16 prove (snarkjs):       A 8.6x   B 45.1x slower
+
+SIZE SWEEP - chain of K hashes (Poseidon for Groth16/arkworks, Rescue for STARK)   [median ms]
+K        | G16 constr   | G16 prove      | G16 verify     | G16 bytes    | STARK prove    | STARK verify   | STARK bytes 
+2        | 1,034        | 33.51          | 1.207          | 128          | 3.41           | 0.122          | 11,228      
+8        | 4,136        | 66.13          | 1.314          | 128          | 3.52           | 0.197          | 19,461      
+32       | 16,544       | 207.76         | 1.234          | 128          | 9.27           | 0.278          | 29,841      
+128      | 66,176       | 646.13         | 1.275          | 128          | 30.99          | 0.472          | 42,169      
+512      | 264,704      | 2,019.85       | 1.423          | 128          | 104.97         | 0.567          | 57,442      
+1024     | 529,408      | 3,489.39       | 1.174          | 128          | 236.15         | 0.542          | 65,478      
+4096     | n/a          | n/a            | n/a            | n/a          | 1,069.73       | 0.706          | 82,727      
+16384    | n/a          | n/a            | n/a            | n/a          | 4,515.81       | 0.788          | 103,736     
+
+NEGATIVE TESTS (all should be true)
+  snarkjs Groth16 A    underage_rejected=true  replay_rejected=true  wrong_public_input_rejected=true
+  snarkjs PLONK A      underage_rejected=true  replay_rejected=true  wrong_public_input_rejected=true
+  snarkjs FFLONK A     underage_rejected=true  replay_rejected=true  wrong_public_input_rejected=true
+  snarkjs Groth16 B    underage_rejected=true  replay_rejected=true  wrong_public_input_rejected=true
+  snarkjs PLONK B      underage_rejected=true  replay_rejected=true  wrong_public_input_rejected=true
+  snarkjs FFLONK B     underage_rejected=true  replay_rejected=true  wrong_public_input_rejected=true
+  arkworks A / B       replay_rejected=true
+  STARK plain          underage_rejected=true  wrong_commitment_rejected=true  replay_rejected=true  wrong_cutoff_rejected=true
+  STARK masked         underage_rejected=true  wrong_commitment_rejected=true  replay_rejected=true  wrong_cutoff_rejected=true
+
+EXTRA NEGATIVE TESTS (fuzz.mjs): 1000 random one-digit changes to a valid proof + public input plus field order r
+  groth16  tampered accepted 0/1000, input+r accepted 0/3
+  plonk    tampered accepted 0/1000, input+r accepted 0/3
+  fflonk   tampered accepted 27/1000, input+r accepted 0/3
+  (FFLONK: every accepted tampered proof only changed evaluations.inv, a helper value the snarkjs JS verifier does not check)
+
+All results present.

@@ -11,3 +11,6 @@ rand-utils = { package = "winter-rand-utils", version = "0.13.1" }
 opt-level = 3
 lto = true
 codegen-units = 1
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_ProcessStatus", "Win32_System_Threading"] }

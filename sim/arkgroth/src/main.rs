@@ -11,6 +11,9 @@ use ark_serialize::CanonicalSerialize;
 use ark_std::rand::thread_rng;
 use num_bigint::BigInt;
 
+mod peakmem;
+use peakmem::{peak_mb, quart};
+
 type GrothBn = Groth16<Bn254>;
 
 fn stats(v: &mut Vec<f64>) -> (f64, f64, f64) {
@@ -80,14 +83,14 @@ fn main() {
     let replay_rejected = !GrothBn::verify_with_processed_vk(&pvk, &bad, &proof).unwrap();
 
     let (wm, _, _) = stats(&mut tw);
-    let (pm, pmin, pmax) = stats(&mut tp);
-    let (vm, vmin, vmax) = stats(&mut tv);
+    let (pm, p25, p75, pmin, pmax) = quart(&mut tp);
+    let (vm, v25, v75, vmin, vmax) = quart(&mut tv);
     let mut pk = vec![];
     params.serialize_compressed(&mut pk).unwrap();
     let mut vk = vec![];
     params.vk.serialize_compressed(&mut vk).unwrap();
     println!(
-        "{{\"circuit\":\"{}\",\"system\":\"arkworks groth16 (ark-circom 0.6.0, native Rust)\",\"runs\":{},\"public_inputs\":{},\"load_ms\":{:.1},\"setup_ms\":{:.1},\"proving_key_bytes\":{},\"verification_key_bytes\":{},\"witness_ms_median\":{:.3},\"prove_ms\":{{\"median\":{:.3},\"min\":{:.3},\"max\":{:.3}}},\"verify_ms\":{{\"median\":{:.3},\"min\":{:.3},\"max\":{:.3}}},\"proof_bytes_compressed\":{},\"proof_bytes_uncompressed\":{},\"replay_rejected\":{}}}",
-        circuit, runs, n, load_ms, setup_ms, pk.len(), vk.len(), wm, pm, pmin, pmax, vm, vmin, vmax, proof_bytes, proof_bytes_unc, replay_rejected
+        "{{\"circuit\":\"{}\",\"system\":\"arkworks groth16 (ark-circom 0.6.0, native Rust)\",\"runs\":{},\"public_inputs\":{},\"load_ms\":{:.1},\"setup_ms\":{:.1},\"proving_key_bytes\":{},\"verification_key_bytes\":{},\"witness_ms_median\":{:.3},\"prove_ms\":{{\"median\":{:.3},\"p25\":{:.3},\"p75\":{:.3},\"min\":{:.3},\"max\":{:.3}}},\"verify_ms\":{{\"median\":{:.3},\"p25\":{:.3},\"p75\":{:.3},\"min\":{:.3},\"max\":{:.3}}},\"proof_bytes_compressed\":{},\"proof_bytes_uncompressed\":{},\"replay_rejected\":{},\"peak_rss_mb\":{:.1}}}",
+        circuit, runs, n, load_ms, setup_ms, pk.len(), vk.len(), wm, pm, p25, p75, pmin, pmax, vm, v25, v75, vmin, vmax, proof_bytes, proof_bytes_unc, replay_rejected, peak_mb()
     );
 }
